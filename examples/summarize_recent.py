@@ -16,6 +16,12 @@ from rich.panel import Panel
 
 console = Console()
 
+LENGTHS = {
+    "short": "סיכום קצר של כמה משפטים",
+    "medium": "סיכום של פסקה או שתיים",
+    "long": "סיכום מפורט שמכסה את כל הנושאים העיקריים",
+}
+
 
 def parse_bound(value: str, is_end: bool) -> datetime:
     """Parse 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM'; a date-only end covers that whole day."""
@@ -32,6 +38,7 @@ def summarize(
     end: str | None = None,
     output: str | None = None,
     model: str | None = None,
+    length: str = "short",
 ) -> None:
     """Query messages and ask Claude to summarize them in Hebrew.
 
@@ -42,7 +49,12 @@ def summarize(
         end: Range end (default: now). A date-only value includes that whole day.
         output: File path to save the summary; prints to stdout if omitted.
         model: Claude model alias to use (e.g. 'sonnet', 'opus').
+        length: Summary length: 'short', 'medium' or 'long' (default: short).
     """
+    if length not in LENGTHS:
+        console.print(f"[red]Error:[/red] --length must be one of {', '.join(LENGTHS)}")
+        sys.exit(1)
+
     db_path = Path(db)
     if not db_path.exists():
         console.print(f"[red]Error:[/red] database '{db_path}' not found")
@@ -89,7 +101,8 @@ def summarize(
 
     prompt = (
         f"להלן שיחת וואטסאפ {prompt_span}.\n"
-        "אנא כתוב סיכום קצר של השיחה בעברית, \n\n"
+        f"אנא כתוב {LENGTHS[length]} של השיחה בעברית.\n"
+        "כתוב טקסט רגיל, ללא עיצוב Markdown (בלי כותרות, הדגשות או טבלאות).\n\n"
         f"{chat_text}"
     )
 
